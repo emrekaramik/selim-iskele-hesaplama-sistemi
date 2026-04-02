@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>İskele Malzeme Hesaplama</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #232733;
+  --accent: #f59e0b;
+  --accent2: #ef4444;
+  --accent3: #22c55e;
+  --text: #e8e8ed;
+  --text2: #9ca3af;
+  --border: #2d3140;
+  --blue: #3b82f6;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 20px;
+}
+.header {
+  text-align: center;
+  padding: 30px 0;
+  border-bottom: 2px solid var(--accent);
+  margin-bottom: 30px;
+}
+.header h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, var(--accent), #fbbf24);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.header p { color: var(--text2); margin-top: 8px; font-size: 0.95rem; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1400px; margin: 0 auto; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+.card h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card h2 .icon { font-size: 1.3rem; }
+
+.input-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.input-item { display: flex; flex-direction: column; gap: 4px; }
+.input-item label {
+  font-size: 0.8rem;
+  color: var(--text2);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.input-item input, .input-item select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.input-item input:focus, .input-item select:focus {
+  border-color: var(--accent);
+}
+
+.btn {
+  background: linear-gradient(135deg, var(--accent), #d97706);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  padding: 14px 28px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 16px;
+  transition: transform 0.15s, box-shadow 0.15s;
+  letter-spacing: 0.5px;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(245,158,11,0.3); }
+.btn:active { transform: translateY(0); }
+
+.full-width { grid-column: 1 / -1; }
+
+/* Results */
+.results-section { margin-top: 30px; display: none; }
+.results-section.show { display: block; }
+
+.result-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.result-card h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.result-card h3.cephe-title { color: var(--blue); }
+.result-card h3.toplam-title { color: var(--accent3); }
+.result-card h3.maliyet-title { color: var(--accent); }
+
+.result-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+}
+.result-table th {
+  text-align: left;
+  color: var(--text2);
+  font-weight: 600;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.result-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(45,49,64,0.5);
+}
+.result-table tr:last-child td { border-bottom: none; }
+.result-table .num { text-align: right; font-weight: 600; }
+.result-table .highlight { color: var(--accent); font-weight: 700; }
+.result-table .subtotal { color: var(--accent3); font-weight: 700; }
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.summary-item {
+  background: var(--surface2);
+  border-radius: 8px;
+  padding: 14px;
+  text-align: center;
+}
+.summary-item .value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.summary-item .label {
+  font-size: 0.75rem;
+  color: var(--text2);
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+.cephe-tag {
+  display: inline-block;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  color: var(--text2);
+  margin-left: 8px;
+}
+
+.warn {
+  background: rgba(239,68,68,0.1);
+  border: 1px solid rgba(239,68,68,0.3);
+  border-radius: 8px;
+  padding: 12px;
+  color: #fca5a5;
+  font-size: 0.85rem;
+  margin-top: 12px;
+}
+
+.info-box {
+  background: rgba(59,130,246,0.1);
+  border: 1px solid rgba(59,130,246,0.3);
+  border-radius: 8px;
+  padding: 12px;
+  color: #93c5fd;
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+}
+
+.cephe-entry {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.cephe-entry h4 {
+  font-size: 0.9rem;
+  color: var(--blue);
+  margin-bottom: 10px;
+}
+.remove-btn {
+  background: var(--accent2);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  float: right;
+}
+.add-btn {
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.plan-info {
+  background: rgba(245,158,11,0.08);
+  border: 1px solid rgba(245,158,11,0.25);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #fbbf24;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏗️ İSKELE MALZEME HESAPLAMA</h1>
+  <p>Dış Cephe İskele — Çelik Boru Sistem</p>
+</div>
+
+<div class="plan-info">
+  <strong>📐 Plan Verileri Yüklendi:</strong> Bina planından okunan dış cephe ölçüleri hazır. 
+  Cephe-iskele arası boşluk: 40 cm | Toplam Yükseklik: 9 m | 5 Kat | Dikey aralık: 1.50 m
+</div>
+
+<div class="grid">
+  <!-- Genel Parametreler -->
+  <div class="card">
+    <h2><span class="icon">⚙️</span> Genel Parametreler</h2>
+    <div class="input-group">
+      <div class="input-item">
+        <label>Toplam Yükseklik (m)</label>
+        <input type="number" id="yukseklik" value="9" step="0.1">
+      </div>
+      <div class="input-item">
+        <label>Kat Sayısı</label>
+        <input type="number" id="katSayisi" value="5">
+      </div>
+    </div>
+    <div class="input-group">
+      <div class="input-item">
+        <label>Cephe-İskele Arası (m)</label>
+        <input type="number" id="bosluk" value="0.40" step="0.05">
+      </div>
+      <div class="input-item">
+        <label>Dikey Eleman Aralığı (m)</label>
+        <input type="number" id="dikeyAralik" value="1.50" step="0.1">
+      </div>
+    </div>
+  </div>
+
+  <!-- Fiyatlar -->
+  <div class="card">
+    <h2><span class="icon">💰</span> Birim Fiyatlar (TL)</h2>
+    <div class="input-group">
+      <div class="input-item">
+        <label>Merdiven (adet)</label>
+        <input type="number" id="fiyatMerdiven" value="250">
+      </div>
+      <div class="input-item">
+        <label>Kalas (adet)</label>
+        <input type="number" id="fiyatKalas" value="100">
+      </div>
+    </div>
+    <div class="input-group">
+      <div class="input-item">
+        <label>3 Flanşlı (m²)</label>
+        <input type="number" id="fiyat3flans" value="20">
+      </div>
+      <div class="input-item">
+        <label>6 Flanşlı (m²)</label>
+        <input type="number" id="fiyat6flans" value="25">
+      </div>
+    </div>
+    <div class="input-group">
+      <div class="input-item">
+        <label>Galvaniz (m²)</label>
+        <input type="number" id="fiyatGalvaniz" value="30">
+      </div>
+      <div class="input-item">
+        <label>Ayar Mili (adet)</label>
+        <input type="number" id="fiyatAyarMili" value="15">
+      </div>
+    </div>
+  </div>
+
+  <!-- Cephe Girişleri -->
+  <div class="card full-width">
+    <h2><span class="icon">📏</span> Cephe Uzunlukları</h2>
+    <div class="info-box">
+      Planından okunan dış cephe ölçülerini aşağıya girdim. Her cephe kendi segmentleriyle hesaplanır. 
+      İstersen ölçüleri değiştirebilir veya yeni cephe ekleyebilirsin.
+    </div>
+    
+    <div id="cepheler">
+      <!-- Cephe 1: Üst (a→b) -->
+      <div class="cephe-entry" data-id="1">
+        <h4>Cephe 1 — Üst Cephe (a → b)</h4>
+        <div class="input-group">
+          <div class="input-item">
+            <label>Cephe Adı</label>
+            <input type="text" class="cepheAdi" value="Üst Cephe (a→b)">
+          </div>
+          <div class="input-item">
+            <label>Cephe Uzunluğu (m)</label>
+            <input type="number" class="cepheUzunluk" value="11.60" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Cephe 2: Sağ Üst (b→c) -->
+      <div class="cephe-entry" data-id="2">
+        <h4>Cephe 2 — Sağ Üst Cephe (b → c)</h4>
+        <div class="input-group">
+          <div class="input-item">
+            <label>Cephe Adı</label>
+            <input type="text" class="cepheAdi" value="Sağ Üst (b→c)">
+          </div>
+          <div class="input-item">
+            <label>Cephe Uzunluğu (m)</label>
+            <input type="number" class="cepheUzunluk" value="5.00" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Cephe 3: Sağ balkon çıkıntı (c→n yatay) -->
+      <div class="cephe-entry" data-id="3">
+        <h4>Cephe 3 — Sağ Balkon Çıkıntı (c → n yatay)</h4>
+        <div class="input-group">
+          <div class="input-item">
+            <label>Cephe Adı</label>
+            <input type="text" class="cepheAdi" value="Sağ Balkon Yatay (c→n)">
+          </div>
+          <div class="input-item">
+            <label>Cephe Uzunluğu (m)</label>
+            <input type="number" class="cepheUzunluk" value="1.70" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Cephe 4: Sağ balkon dikey (n→e dikey) -->
+      <div class="cephe-entry" data-id="4">
+        <h4>Cephe 4 — Sağ Balkon Dikey (n → e)</h4>
+        <div class="input-group">
+          <div class="input-item">
+            <label>Cephe Adı</label>
+            <input type="text" class="cepheAdi" value="Sağ Balkon Dikey (n→e)">
+          </div>
+          <div class="input-item">
+            <label>Cephe Uzunluğu (m)</label>
+            <input type="number" class="cepheUzunluk" value="4.00" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Cephe 5: Alt Cephe (e→f) -->
+      <div class="cephe-entry" data-id="5">
+        <h4>Cephe 5 — Alt Cephe (e → f)</h4>
+        <div class="input-group">
+          <div class="input-item">
+            <label>Cephe Adı</label>
+            <input type="text" class="cepheAdi" value="Alt Cephe (e→f)">
+          </div>
+          <div class="input-item">
+            <label>Cephe Uzunluğu (m)</label>
+            <input type="number" class="cepheUzunluk" value="5.50" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Cephe 6: Sol Alt (f→h) -->
+      <div class="cephe-entry" data-id="6">
+        <h4>Cephe 6 — Sol Alt Dikey (f → h)</h4>
+        <div class="input-group">
+          <div class="input-item">
+            <label>Cephe Adı</label>
+            <input type="text" class="cepheAdi" value="Sol Alt Dikey (f→h)">
+          </div>
+          <div class="input-item">
+            <label>Cephe Uzunluğu (m)</label>
+            <input type="number" class="cepheUzunluk" value="4.75" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Cephe 7: Sol Balkon çıkıntı (h→k yatay) -->
+      <div class="cephe-entry" data-id="7">
+        <h4>Cephe 7 — Sol Balkon Yatay (h → k)</h4>
+        <div class="input-group">
+          <div class="input-item">
+            <label>Cephe Adı</label>
+            <input type="text" class="cepheAdi" value="Sol Balkon Yatay (h→k)">
+          </div>
+          <div class="input-item">
+            <label>Cephe Uzunluğu (m)</label>
+            <input type="number" class="cepheUzunluk" value="1.00" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Cephe 8: Sol Üst (k→a) -->
+      <div class="cephe-entry" data-id="8">
+        <h4>Cephe 8 — Sol Üst Dikey (k → a)</h4>
+        <div class="input-group">
+          <div class="input-item">
+            <label>Cephe Adı</label>
+            <input type="text" class="cepheAdi" value="Sol Üst Dikey (k→a)">
+          </div>
+          <div class="input-item">
+            <label>Cephe Uzunluğu (m)</label>
+            <input type="number" class="cepheUzunluk" value="3.25" step="0.1">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="add-btn" onclick="addCephe()">+ Cephe Ekle</button>
+    <button class="btn" onclick="hesapla()">🧮 HESAPLA</button>
+  </div>
+</div>
+
+<!-- Sonuçlar -->
+<div class="results-section" id="results">
+  <div class="header" style="margin-top:20px; border-top: 2px solid var(--accent3); border-bottom: none; padding-top: 20px;">
+    <h1 style="background: linear-gradient(135deg, var(--accent3), #86efac); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">📊 HESAPLAMA SONUÇLARI</h1>
+  </div>
+  
+  <div id="cepheSonuclari"></div>
+  
+  <div class="result-card" id="toplamCard" style="border-color: var(--accent3);">
+    <h3 class="toplam-title">🏗️ TOPLAM MALZEME LİSTESİ (TÜM CEPHELER)</h3>
+    <div id="toplamSonuc"></div>
+  </div>
+
+  <div class="result-card" id="maliyetCard" style="border-color: var(--accent);">
+    <h3 class="maliyet-title">💰 MALİYET HESABI</h3>
+    <div id="maliyetSonuc"></div>
+  </div>
+
+  <div class="result-card">
+    <h3 style="color: var(--blue);">📐 FORMÜL DETAYLARI</h3>
+    <div id="formulDetay" style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; line-height: 1.8; color: var(--text2);"></div>
+  </div>
+</div>
+
+<script>
+let cepheCounter = 8;
+
+function addCephe() {
+  cepheCounter++;
+  const div = document.createElement('div');
+  div.className = 'cephe-entry';
+  div.dataset.id = cepheCounter;
+  div.innerHTML = `
+    <h4>Cephe ${cepheCounter} <button class="remove-btn" onclick="this.parentElement.parentElement.remove()">Sil</button></h4>
+    <div class="input-group">
+      <div class="input-item">
+        <label>Cephe Adı</label>
+        <input type="text" class="cepheAdi" value="Cephe ${cepheCounter}">
+      </div>
+      <div class="input-item">
+        <label>Cephe Uzunluğu (m)</label>
+        <input type="number" class="cepheUzunluk" value="" step="0.1" placeholder="metre">
+      </div>
+    </div>
+  `;
+  document.getElementById('cepheler').appendChild(div);
+}
+
+// Standart eleman boyutları
+const dikeyBoylar = [3.00, 2.50, 2.00, 1.50, 1.00, 0.50];
+const yatayBoylar = [3.00, 2.50, 2.00, 1.50, 1.00, 0.70, 0.50];
+const kalasBoylar = [3.00, 2.50, 2.00, 1.50, 1.00, 0.70];
+
+// Cephe uzunluğunu standart parçalara böl (greedy: büyükten küçüğe)
+function parcala(uzunluk, boylar) {
+  let kalan = Math.round(uzunluk * 100) / 100;
+  const sonuc = {};
+  boylar.forEach(b => sonuc[b] = 0);
+  
+  for (const boy of boylar) {
+    while (kalan >= boy - 0.01) {
+      sonuc[boy]++;
+      kalan = Math.round((kalan - boy) * 100) / 100;
+    }
+  }
+  
+  // Eğer çok küçük bir kalan varsa (tolerans), en küçük parçaya ekle
+  if (kalan > 0.05) {
+    // En yakın küçük parçayı bul
+    for (let i = boylar.length - 1; i >= 0; i--) {
+      if (boylar[i] >= kalan) {
+        sonuc[boylar[i]]++;
+        kalan = 0;
+        break;
+      }
+    }
+    if (kalan > 0) {
+      sonuc[boylar[boylar.length-1]]++;
+    }
+  }
+  
+  return sonuc;
+}
+
+// Ana hesaplama
+function hesapla() {
+  const yukseklik = parseFloat(document.getElementById('yukseklik').value);
+  const katSayisi = parseInt(document.getElementById('katSayisi').value);
+  const bosluk = parseFloat(document.getElementById('bosluk').value);
+  const dikeyAralik = parseFloat(document.getElementById('dikeyAralik').value);
+
+  // Fiyatlar
+  const fiyatMerdiven = parseFloat(document.getElementById('fiyatMerdiven').value);
+  const fiyatKalas = parseFloat(document.getElementById('fiyatKalas').value);
+  const fiyat3flans = parseFloat(document.getElementById('fiyat3flans').value);
+  const fiyat6flans = parseFloat(document.getElementById('fiyat6flans').value);
+  const fiyatGalvaniz = parseFloat(document.getElementById('fiyatGalvaniz').value);
+  const fiyatAyarMili = parseFloat(document.getElementById('fiyatAyarMili').value) || 15;
+
+  // Cepheleri topla
+  const cepheEntries = document.querySelectorAll('.cephe-entry');
+  const cepheler = [];
+  cepheEntries.forEach(entry => {
+    const adi = entry.querySelector('.cepheAdi').value;
+    const uzunluk = parseFloat(entry.querySelector('.cepheUzunluk').value);
+    if (uzunluk > 0) {
+      cepheler.push({ adi, uzunluk });
+    }
+  });
+
+  if (cepheler.length === 0) {
+    alert('En az bir cephe girmelisiniz!');
+    return;
+  }
+
+  // Yatay sıra sayısı: yükseklik / dikey aralık (üste yuvarla)
+  const yataySiraSayisi = Math.ceil(yukseklik / dikeyAralik);
+  
+  // Merdiven sayısı: yükseklik / 2 (aşağı yuvarla)
+  const merdivenSayisi = Math.floor(yukseklik / 2);
+
+  // Toplam akümülatörler
+  const toplamDikey = {};
+  const toplamYatay = {};
+  const toplamKalas = {};
+  dikeyBoylar.forEach(b => toplamDikey[b] = 0);
+  yatayBoylar.forEach(b => toplamYatay[b] = 0);
+  kalasBoylar.forEach(b => toplamKalas[b] = 0);
+  let toplamDikmeAdet = 0;
+  let toplamAyarMili = 0;
+  let toplamCapraz = 0;
+  let toplamKorkulukYatay = 0;
+  let toplamFlansSayisi = 0;
+
+  let cepheHTML = '';
+  let formulHTML = '';
+
+  cepheler.forEach((cephe, idx) => {
+    const L = cephe.uzunluk;
+    
+    // 1) Cepheyi yatay olarak 3m ve altı parçalara böl
+    const yatayParcalar = parcala(L, yatayBoylar);
+    
+    // Toplam parça sayısı (yatay segment sayısı)
+    let yataySegmentSayisi = 0;
+    Object.values(yatayParcalar).forEach(v => yataySegmentSayisi += v);
+    
+    // 2) Dikme (dikey direk) sayısı: segment sayısı + 1 (ön sıra) x 2 (ön+arka)
+    const dikmeTekSira = yataySegmentSayisi + 1;
+    const dikmeToplam = dikmeTekSira * 2; // ön ve arka sıra
+    
+    // 3) Her dikme yüksekliği = toplam yükseklik → dikey parçalama
+    const dikeyParcalar = parcala(yukseklik, dikeyBoylar);
+    
+    // Her dikme için gereken parçalar × dikme sayısı
+    const cepheDikey = {};
+    dikeyBoylar.forEach(b => {
+      cepheDikey[b] = dikeyParcalar[b] * dikmeToplam;
+      toplamDikey[b] += cepheDikey[b];
+    });
+    
+    // 4) Yatay eleman sayısı: her sırada × yatay sıra sayısı × 2 (ön+arka)
+    // + korkuluk sırası (en üstte 1 sıra daha)
+    const yataySiraToplamKorkuluklu = yataySiraSayisi + 1; // +1 korkuluk
+    const cepheYatay = {};
+    yatayBoylar.forEach(b => {
+      // Her yatay sırada (ön sıra + arka sıra) = x2
+      cepheYatay[b] = yatayParcalar[b] * yataySiraToplamKorkuluklu * 2;
+      toplamYatay[b] += cepheYatay[b];
+    });
+    
+    // 5) Enine (derinlik) yatay bağlantılar: her dikmede, her seviyede 1 adet
+    // İskele genişliği ~0.70m (standart) → 0.70m yatay eleman
+    const enineAdet = dikmeTekSira * yataySiraToplamKorkuluklu;
+    toplamYatay[0.70] = (toplamYatay[0.70] || 0) + enineAdet;
+    
+    // 6) Kalas: her kat seviyesinde platform
+    // Kalas sayısı = yatay parcalar ile aynı boyda, kat sayısı kadar
+    const cepheKalas = {};
+    kalasBoylar.forEach(b => cepheKalas[b] = 0);
+    // Her katta kalas döşenir
+    Object.keys(yatayParcalar).forEach(boyStr => {
+      const boy = parseFloat(boyStr);
+      const adet = yatayParcalar[boy];
+      if (adet > 0 && kalasBoylar.includes(boy)) {
+        cepheKalas[boy] = adet * katSayisi;
+        toplamKalas[boy] += cepheKalas[boy];
+      } else if (adet > 0) {
+        // En yakın kalas boyunu bul
+        const enYakin = kalasBoylar.reduce((prev, curr) => 
+          Math.abs(curr - boy) < Math.abs(prev - boy) ? curr : prev
+        );
+        cepheKalas[enYakin] = (cepheKalas[enYakin] || 0) + adet * katSayisi;
+        toplamKalas[enYakin] += adet * katSayisi;
+      }
+    });
+    
+    // 7) Ayar mili: her dikme altında 1 adet
+    const ayarMiliAdet = dikmeToplam;
+    toplamAyarMili += ayarMiliAdet;
+    
+    // 8) Çapraz: her 2 segmentte 1 çapraz, her katta, ön yüzde
+    const caprazAdet = Math.ceil(yataySegmentSayisi / 2) * katSayisi;
+    toplamCapraz += caprazAdet;
+    
+    // 9) Flanş sayısı: her bağlantı noktasında flanş gerekir
+    // Her dikme × yatay sıra sayısı × bağlantı noktası (yaklaşık 4 flanş/bağlantı)
+    const flansSayisi = dikmeToplam * yataySiraSayisi * 2;
+    toplamFlansSayisi += flansSayisi;
+    
+    toplamDikmeAdet += dikmeToplam;
+
+    // Cephe sonuç HTML
+    cepheHTML += `
+      <div class="result-card">
+        <h3 class="cephe-title">📐 ${cephe.adi} <span class="cephe-tag">${L} m</span></h3>
+        
+        <p style="color:var(--text2); font-size:0.82rem; margin-bottom:10px;">
+          Yatay parçalama: ${Object.entries(yatayParcalar).filter(([k,v])=>v>0).map(([k,v])=>`${v}×${k}m`).join(' + ')} = ${L}m<br>
+          Dikme sayısı: (${dikmeTekSira}) × 2 sıra = <strong style="color:var(--accent)">${dikmeToplam} adet</strong><br>
+          Yatay sıra: ${yataySiraSayisi} + 1 korkuluk = ${yataySiraToplamKorkuluklu} sıra
+        </p>
+
+        <table class="result-table">
+          <tr><th colspan="2">DİKEY ELEMANLAR</th><th>ADET</th></tr>
+          ${dikeyBoylar.filter(b => cepheDikey[b] > 0).map(b => `
+            <tr><td>Dikey</td><td>${b} m</td><td class="num highlight">${cepheDikey[b]}</td></tr>
+          `).join('')}
+          
+          <tr><th colspan="2" style="padding-top:12px">YATAY ELEMANLAR (boyuna)</th><th>ADET</th></tr>
+          ${yatayBoylar.filter(b => cepheYatay[b] > 0).map(b => `
+            <tr><td>Yatay</td><td>${b} m</td><td class="num highlight">${cepheYatay[b]}</td></tr>
+          `).join('')}
+          
+          <tr><th colspan="2" style="padding-top:12px">ENİNE BAĞLANTILAR</th><th>ADET</th></tr>
+          <tr><td>Enine</td><td>0.70 m</td><td class="num highlight">${enineAdet}</td></tr>
+          
+          <tr><th colspan="2" style="padding-top:12px">KALAS</th><th>ADET</th></tr>
+          ${kalasBoylar.filter(b => cepheKalas[b] > 0).map(b => `
+            <tr><td>Kalas</td><td>${b} m</td><td class="num highlight">${cepheKalas[b]}</td></tr>
+          `).join('')}
+          
+          <tr><th colspan="2" style="padding-top:12px">DİĞER</th><th>ADET</th></tr>
+          <tr><td>Ayar Mili</td><td>0.40 m</td><td class="num highlight">${ayarMiliAdet}</td></tr>
+          <tr><td>Çapraz</td><td>—</td><td class="num highlight">${caprazAdet}</td></tr>
+        </table>
+      </div>
+    `;
+  });
+
+  // Toplam sonuç
+  const toplamCepheUzunluk = cepheler.reduce((s, c) => s + c.uzunluk, 0);
+  const toplamM2 = toplamCepheUzunluk * yukseklik;
+  
+  let toplamDikeyAdet = 0;
+  dikeyBoylar.forEach(b => toplamDikeyAdet += toplamDikey[b]);
+  let toplamYatayAdet = 0;
+  yatayBoylar.forEach(b => toplamYatayAdet += toplamYatay[b]);
+  let toplamKalasAdet = 0;
+  kalasBoylar.forEach(b => toplamKalasAdet += toplamKalas[b]);
+
+  const toplamHTML = `
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="value">${toplamCepheUzunluk.toFixed(1)} m</div>
+        <div class="label">Toplam Cephe</div>
+      </div>
+      <div class="summary-item">
+        <div class="value">${toplamM2.toFixed(1)} m²</div>
+        <div class="label">Toplam Alan</div>
+      </div>
+      <div class="summary-item">
+        <div class="value">${merdivenSayisi}</div>
+        <div class="label">Merdiven</div>
+      </div>
+      <div class="summary-item">
+        <div class="value">${toplamDikmeAdet}</div>
+        <div class="label">Toplam Dikme</div>
+      </div>
+      <div class="summary-item">
+        <div class="value">${toplamAyarMili}</div>
+        <div class="label">Ayar Mili</div>
+      </div>
+    </div>
+    
+    <table class="result-table" style="margin-top:16px">
+      <tr><th>MALZEME</th><th>BOY</th><th>TOPLAM ADET</th></tr>
+      <tr><td colspan="3" style="color:var(--accent); font-weight:700; padding-top:10px;">— DİKEY ELEMANLAR —</td></tr>
+      ${dikeyBoylar.filter(b => toplamDikey[b] > 0).map(b => `
+        <tr><td>Dikey Boru</td><td>${b} m</td><td class="num subtotal">${toplamDikey[b]}</td></tr>
+      `).join('')}
+      <tr><td></td><td><strong>Toplam Dikey</strong></td><td class="num highlight">${toplamDikeyAdet}</td></tr>
+      
+      <tr><td colspan="3" style="color:var(--blue); font-weight:700; padding-top:10px;">— YATAY ELEMANLAR —</td></tr>
+      ${yatayBoylar.filter(b => toplamYatay[b] > 0).map(b => `
+        <tr><td>Yatay Boru</td><td>${b} m</td><td class="num subtotal">${toplamYatay[b]}</td></tr>
+      `).join('')}
+      <tr><td></td><td><strong>Toplam Yatay</strong></td><td class="num highlight">${toplamYatayAdet}</td></tr>
+      
+      <tr><td colspan="3" style="color:var(--accent3); font-weight:700; padding-top:10px;">— KALAS —</td></tr>
+      ${kalasBoylar.filter(b => toplamKalas[b] > 0).map(b => `
+        <tr><td>Demir Kalas</td><td>${b} m</td><td class="num subtotal">${toplamKalas[b]}</td></tr>
+      `).join('')}
+      <tr><td></td><td><strong>Toplam Kalas</strong></td><td class="num highlight">${toplamKalasAdet}</td></tr>
+      
+      <tr><td colspan="3" style="color:var(--accent2); font-weight:700; padding-top:10px;">— DİĞER —</td></tr>
+      <tr><td>Merdiven</td><td>2.00 m</td><td class="num subtotal">${merdivenSayisi}</td></tr>
+      <tr><td>Ayar Mili</td><td>0.40 m</td><td class="num subtotal">${toplamAyarMili}</td></tr>
+      <tr><td>Çapraz Eleman</td><td>—</td><td class="num subtotal">${toplamCapraz}</td></tr>
+    </table>
+  `;
+
+  // Maliyet
+  const maliyetMerdiven = merdivenSayisi * fiyatMerdiven;
+  const maliyetKalas = toplamKalasAdet * fiyatKalas;
+  const maliyet3flans = toplamM2 * fiyat3flans;
+  const maliyet6flans = toplamM2 * fiyat6flans;
+  const maliyetGalvaniz = toplamM2 * fiyatGalvaniz;
+  const maliyetAyarMili = toplamAyarMili * fiyatAyarMili;
+
+  const maliyetHTML = `
+    <table class="result-table">
+      <tr><th>KALEM</th><th>MİKTAR</th><th>BİRİM FİYAT</th><th>TUTAR (TL)</th></tr>
+      <tr><td>Merdiven</td><td class="num">${merdivenSayisi} ad</td><td class="num">${fiyatMerdiven} TL</td><td class="num highlight">${maliyetMerdiven.toLocaleString('tr-TR')} TL</td></tr>
+      <tr><td>Kalas</td><td class="num">${toplamKalasAdet} ad</td><td class="num">${fiyatKalas} TL</td><td class="num highlight">${maliyetKalas.toLocaleString('tr-TR')} TL</td></tr>
+      <tr><td>Ayar Mili</td><td class="num">${toplamAyarMili} ad</td><td class="num">${fiyatAyarMili} TL</td><td class="num highlight">${maliyetAyarMili.toLocaleString('tr-TR')} TL</td></tr>
+      <tr><td colspan="4" style="padding-top:12px; font-weight:700; color:var(--text2);">— KAPLAMA SEÇENEKLERİ (${toplamM2.toFixed(1)} m²) —</td></tr>
+      <tr><td>3 Flanşlı</td><td class="num">${toplamM2.toFixed(1)} m²</td><td class="num">${fiyat3flans} TL/m²</td><td class="num highlight">${maliyet3flans.toLocaleString('tr-TR')} TL</td></tr>
+      <tr><td>6 Flanşlı</td><td class="num">${toplamM2.toFixed(1)} m²</td><td class="num">${fiyat6flans} TL/m²</td><td class="num highlight">${maliyet6flans.toLocaleString('tr-TR')} TL</td></tr>
+      <tr><td>Galvaniz</td><td class="num">${toplamM2.toFixed(1)} m²</td><td class="num">${fiyatGalvaniz} TL/m²</td><td class="num highlight">${maliyetGalvaniz.toLocaleString('tr-TR')} TL</td></tr>
+    </table>
+    
+    <div class="summary-grid" style="margin-top:16px;">
+      <div class="summary-item" style="border: 1px solid var(--accent);">
+        <div class="value">${(maliyetMerdiven + maliyetKalas + maliyetAyarMili + maliyet3flans).toLocaleString('tr-TR')} ₺</div>
+        <div class="label">3 Flanşlı Toplam</div>
+      </div>
+      <div class="summary-item" style="border: 1px solid var(--accent);">
+        <div class="value">${(maliyetMerdiven + maliyetKalas + maliyetAyarMili + maliyet6flans).toLocaleString('tr-TR')} ₺</div>
+        <div class="label">6 Flanşlı Toplam</div>
+      </div>
+      <div class="summary-item" style="border: 1px solid var(--accent);">
+        <div class="value">${(maliyetMerdiven + maliyetKalas + maliyetAyarMili + maliyetGalvaniz).toLocaleString('tr-TR')} ₺</div>
+        <div class="label">Galvaniz Toplam</div>
+      </div>
+    </div>
+  `;
+
+  // Formül detay
+  formulHTML = `
+    <strong style="color:var(--accent)">Kullanılan Formüller:</strong><br><br>
+    ✦ Yatay Sıra Sayısı = Yükseklik / Dikey Aralık = ${yukseklik} / ${dikeyAralik} = ${(yukseklik/dikeyAralik).toFixed(2)} → üste yuvarla = <strong>${yataySiraSayisi}</strong><br>
+    ✦ Korkuluk dahil sıra = ${yataySiraSayisi} + 1 = <strong>${yataySiraSayisi + 1}</strong><br>
+    ✦ Merdiven Sayısı = Yükseklik / 2 = ${yukseklik} / 2 = ${yukseklik/2} → aşağı yuvarla = <strong>${merdivenSayisi}</strong><br><br>
+    ✦ Her cephe uzunluğu → 3m, 2.5m, 2m, 1.5m, 1m, 0.7m, 0.5m boylarına greedy parçalanır<br>
+    ✦ Dikme sayısı = (yatay segment + 1) × 2 (ön + arka sıra)<br>
+    ✦ Yatay eleman = parça adedi × sıra sayısı × 2 (ön + arka)<br>
+    ✦ Kalas = yatay parçalarla aynı boyda × kat sayısı (${katSayisi})<br>
+    ✦ Ayar mili = dikme sayısı (her dikme altına 1 adet)<br>
+    ✦ Çapraz = her 2 segmentte 1 × kat sayısı<br>
+    ✦ Cephe - iskele boşluğu: ${bosluk} m<br>
+    ✦ Toplam cephe: ${toplamCepheUzunluk.toFixed(2)} m | Toplam alan: ${toplamM2.toFixed(1)} m²
+  `;
+
+  // Render
+  document.getElementById('cepheSonuclari').innerHTML = cepheHTML;
+  document.getElementById('toplamSonuc').innerHTML = toplamHTML;
+  document.getElementById('maliyetSonuc').innerHTML = maliyetHTML;
+  document.getElementById('formulDetay').innerHTML = formulHTML;
+  
+  const resultsEl = document.getElementById('results');
+  resultsEl.classList.add('show');
+  resultsEl.scrollIntoView({ behavior: 'smooth' });
+}
+
+// Sayfa yüklendiğinde otomatik hesapla
+window.addEventListener('load', () => {
+  setTimeout(hesapla, 500);
+});
+</script>
+
+</body>
+</html>
